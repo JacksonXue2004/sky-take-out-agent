@@ -18,6 +18,14 @@ The features are ordinary. Keeping them correct when things happen at the same t
 
 Sky Take-Out started as a team project in a Java backend course, on the course's starter code. My part was the menu, cart and order APIs, the Redis menu cache, the WebSocket order alerts and the unpaid-order timeout job. After the course I continued alone in this repository: I moved the customer app to React, added Docker and CI, and did the reliability and security work this README describes.
 
+## AI ordering assistant
+
+This copy adds an assistant that customers can ask in plain language ("something spicy for two, under $40"). It is a separate Python service, [agent-service](agent-service/README.md) (FastAPI and LangGraph), that calls the backend's own customer APIs as tools.
+
+- The browser talks only to Spring Boot (`POST /user/assistant/chat`). Spring Boot checks the customer's JWT and the daily message limits. It calls the agent with a timeout and a circuit breaker, and answers with a fallback when the agent fails.
+- The agent can read the menu, the cart and the customer's orders, and set cart quantities. It cannot place, pay for or cancel orders; the customer checks out as usual.
+- The agent never gets the customer's own token. It gets a token for the same customer that expires in 5 minutes. Its cart changes go through the new `PUT /user/shoppingCart/item`, which sets a quantity instead of adding one, so a retried tool call cannot add a second dish.
+
 ## Architecture
 
 ```mermaid

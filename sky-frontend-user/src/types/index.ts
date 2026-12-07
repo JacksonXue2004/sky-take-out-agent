@@ -79,6 +79,12 @@ export interface CartItem {
   price?: number;
 }
 
+export interface AssistantReply {
+  reply: string;
+  cartChanged: boolean;
+  degraded: boolean; // a fallback message: assistant off, daily limit reached or agent down
+}
+
 export interface AddressBook {
   id: number;
   userId: number;

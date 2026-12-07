@@ -22,11 +22,8 @@ export default function DishCard({ item, type }: DishCardProps) {
 
     if (type === 'dish') {
       cartItem.dishId = item.id;
-      // If dish has flavors, use the first one as default
-      const dish = item as Dish;
-      if (dish.flavors && dish.flavors.length > 0) {
-        cartItem.dishFlavor = dish.flavors[0].name;
-      }
+      // No options chosen here: the card has no option picker. (It used to store the first option
+      // group's name, such as "Spice Level", which is not a choice.) The assistant can set options.
     } else {
       cartItem.setmealId = item.id;
     }

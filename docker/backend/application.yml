@@ -81,3 +81,12 @@ sky:
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
     success-url: ${STRIPE_SUCCESS_URL:}
     cancel-url: ${STRIPE_CANCEL_URL:}
+  assistant:
+    # The AI ordering assistant (agent-service). Off unless enabled, because it needs an LLM API key.
+    enabled: ${ASSISTANT_ENABLED:false}
+    url: ${ASSISTANT_URL:http://agent-service:8000}
+    # The same value as the agent service's INTERNAL_TOKEN.
+    internal-token: ${ASSISTANT_INTERNAL_TOKEN:}
+    read-timeout-seconds: ${ASSISTANT_READ_TIMEOUT_SECONDS:60}
+    daily-limit-per-user: ${ASSISTANT_DAILY_LIMIT_PER_USER:30}
+    daily-limit-total: ${ASSISTANT_DAILY_LIMIT_TOTAL:300}

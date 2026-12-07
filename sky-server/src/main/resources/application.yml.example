@@ -71,3 +71,8 @@ sky:
     webhook-secret: ${sky.stripe.webhook-secret:}
     success-url: ${sky.stripe.success-url:}
     cancel-url: ${sky.stripe.cancel-url:}
+  assistant:
+    # The AI ordering assistant: run agent-service (see agent-service/README.md), then enable it here.
+    enabled: ${ASSISTANT_ENABLED:false}
+    url: ${ASSISTANT_URL:http://localhost:8000}
+    internal-token: ${ASSISTANT_INTERNAL_TOKEN:}

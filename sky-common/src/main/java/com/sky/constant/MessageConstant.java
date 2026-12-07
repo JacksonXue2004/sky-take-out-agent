@@ -31,5 +31,7 @@ public class MessageConstant {
     public static final String CART_ITEM_UNAVAILABLE = "This item is not available right now";
     public static final String CART_OPTION_INVALID = "This dish has no option named ";
     public static final String CART_OPTION_CONFLICT = "Choose only one option from ";
+    public static final String ASSISTANT_MESSAGE_INVALID = "Write a message of 1 to 500 characters";
+    public static final String ASSISTANT_CONVERSATION_INVALID = "conversationId must be 8 to 64 letters, digits or '-'";
 
 }

@@ -68,6 +68,12 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_SUCCESS_URL: ${STRIPE_SUCCESS_URL:-}
       STRIPE_CANCEL_URL: ${STRIPE_CANCEL_URL:-}
+      # The AI ordering assistant. The backend works without it: chat then answers with a fallback.
+      ASSISTANT_ENABLED: ${ASSISTANT_ENABLED:-false}
+      ASSISTANT_URL: http://agent-service:8000
+      ASSISTANT_INTERNAL_TOKEN: ${ASSISTANT_INTERNAL_TOKEN:-}
+      ASSISTANT_DAILY_LIMIT_PER_USER: ${ASSISTANT_DAILY_LIMIT_PER_USER:-30}
+      ASSISTANT_DAILY_LIMIT_TOTAL: ${ASSISTANT_DAILY_LIMIT_TOTAL:-300}
     volumes:
       - ./docker/backend/application.yml:/app/config/application.yml:ro
     depends_on:
@@ -81,6 +87,23 @@ services:
       interval: 15s
       timeout: 5s
       retries: 15
+
+  # The AI ordering assistant (Python, LangGraph). Only the backend calls it, so no port is published.
+  agent-service:
+    build:
+      context: ./agent-service
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8080
+      INTERNAL_TOKEN: ${ASSISTANT_INTERNAL_TOKEN:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
 
   admin-web:
     build:

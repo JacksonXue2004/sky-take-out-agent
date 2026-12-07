@@ -1,4 +1,4 @@
-name: sky-take-out
+name: sky-take-out-agent
 
 services:
   mysql:

@@ -26,5 +26,10 @@ public class MessageConstant {
     public static final String IDEMPOTENCY_KEY_INVALID = "Idempotency-Key must be 8 to 64 letters, digits, '-' or '_'";
     public static final String SHOP_CLOSED = "The shop is closed and is not taking orders right now";
     public static final String SHOP_STATUS_INVALID = "The shop status must be 1 (open) or 0 (closed)";
+    public static final String CART_QUANTITY_INVALID = "The quantity must be a whole number from 0 to 20";
+    public static final String CART_ITEM_INVALID = "Give exactly one of dishId and setmealId";
+    public static final String CART_ITEM_UNAVAILABLE = "This item is not available right now";
+    public static final String CART_OPTION_INVALID = "This dish has no option named ";
+    public static final String CART_OPTION_CONFLICT = "Choose only one option from ";
 
 }

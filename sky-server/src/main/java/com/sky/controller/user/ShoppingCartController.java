@@ -1,6 +1,7 @@
 package com.sky.controller.user;
 
 import com.sky.dto.ShoppingCartDTO;
+import com.sky.dto.ShoppingCartItemDTO;
 import com.sky.entity.ShoppingCart;
 import com.sky.result.Result;
 import com.sky.service.ShoppingCartService;
@@ -49,5 +50,16 @@ public class ShoppingCartController {
         log.info("Application event: {}", shoppingCartDTO);
         shoppingCartService.subShoppingCart(shoppingCartDTO);
         return Result.success();
+    }
+
+    /**
+     * Sets the quantity of one line (0 removes it) and returns the whole cart. Repeating the request
+     * leaves the same cart, so clients such as the AI assistant can retry it safely.
+     */
+    @PutMapping("/item")
+    @ApiOperation("Set item quantity")
+    public Result<List<ShoppingCart>> setItem(@RequestBody ShoppingCartItemDTO shoppingCartItemDTO){
+        log.info("Application event: {}", shoppingCartItemDTO);
+        return Result.success(shoppingCartService.setItemQuantity(shoppingCartItemDTO));
     }
 }

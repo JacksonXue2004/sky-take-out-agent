@@ -4,6 +4,7 @@ import com.sky.entity.ShoppingCart;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 import java.util.List;
 
@@ -11,6 +12,15 @@ import java.util.List;
 public interface ShoppingCartMapper {
 
     List<ShoppingCart> list(ShoppingCart shoppingCart);
+
+    /**
+     * The rows of exactly one cart line. Unlike list(), a null dishFlavor matches only rows without
+     * options, so "Kung Pao Chicken" and "Kung Pao Chicken, Mild" stay separate lines.
+     * {@code <=>} is MySQL's NULL-safe equality: NULL <=> NULL is true.
+     */
+    @Select("select * from shopping_cart where user_id = #{userId} and dish_id <=> #{dishId} " +
+            "and setmeal_id <=> #{setmealId} and dish_flavor <=> #{dishFlavor} order by id")
+    List<ShoppingCart> listLine(ShoppingCart line);
 
     @Update("update shopping_cart set number = #{number} where id = #{id}")
     void updateNumberById(ShoppingCart shoppingCart);

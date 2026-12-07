@@ -17,6 +17,8 @@ permissions:
 jobs:
   publish:
     name: Publish ${{ matrix.image }}
+    # These image names belong to the original sky-take-out deployment; never publish them from a copy.
+    if: github.repository == 'JacksonXue2004/sky-take-out'
     runs-on: ubuntu-latest
     strategy:
       matrix:

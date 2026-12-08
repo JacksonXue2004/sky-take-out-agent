@@ -59,7 +59,12 @@ def build_graph(model, tools: list, checkpointer, history_messages: int = 20):
 
     async def call_model(state: MessagesState):
         history = recent_history(state["messages"], history_messages)
+        started = time.perf_counter()
         response = await model_with_tools.ainvoke([SystemMessage(SYSTEM_PROMPT), *history])
+        # One line per model call. Free tiers count requests and tokens, so this shows what uses up the quota.
+        usage = getattr(response, "usage_metadata", None) or {}
+        log.info("model: %d tool calls in %.0f ms, tokens in %s, out %s", len(response.tool_calls),
+                 (time.perf_counter() - started) * 1000, usage.get("input_tokens", "?"), usage.get("output_tokens", "?"))
         return {"messages": [response]}
 
     async def run_tools(state: MessagesState, config: RunnableConfig):

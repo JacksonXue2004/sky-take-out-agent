@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/user/:path*", "destination": "https://sky-take-out-api.onrender.com/user/:path*" },
-    { "source": "/notify/:path*", "destination": "https://sky-take-out-api.onrender.com/notify/:path*" },
+    { "source": "/user/:path*", "destination": "https://sky-take-out-agent-api.onrender.com/user/:path*" },
+    { "source": "/notify/:path*", "destination": "https://sky-take-out-agent-api.onrender.com/notify/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

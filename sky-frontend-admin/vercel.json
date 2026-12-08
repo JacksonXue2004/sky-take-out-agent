@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "VITE_WS_URL=wss://sky-take-out-api.onrender.com/ws npm run build",
+  "buildCommand": "VITE_WS_URL=wss://sky-take-out-agent-api.onrender.com/ws npm run build",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://sky-take-out-api.onrender.com/admin/:path*" },
+    { "source": "/api/:path*", "destination": "https://sky-take-out-agent-api.onrender.com/admin/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

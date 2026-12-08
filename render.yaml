@@ -1,12 +1,13 @@
-# Render Blueprint for the backend and its Redis cache, both on free instances. The database is a
-# TiDB Cloud Starter cluster prepared by deploy/init-database.sh, and the two frontends run on
-# Vercel (see vercel.json in each). The steps are in docs/DEPLOY.md.
+# Render Blueprint for the version with the AI ordering assistant: its backend and the agent service, both
+# on free instances. It runs in the same Render workspace as the deployment of the original repository
+# (github.com/JacksonXue2004/sky-take-out) and shares that deployment's TiDB database and Key Value
+# instance, so the two sites show the same menu and orders. The steps are in docs/DEPLOY.md.
 services:
   - type: web
-    name: sky-take-out-api
+    name: sky-take-out-agent-api
     runtime: image
     image:
-      url: ghcr.io/jacksonxue2004/sky-backend:latest
+      url: ghcr.io/jacksonxue2004/sky-agent-backend:latest
     plan: free
     # Same place as the TiDB cluster (AWS Oregon, us-west-2): one request can make several queries.
     region: oregon
@@ -15,18 +16,27 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      # The three values deploy/init-database.sh prints. Render asks for them when it creates the
-      # Blueprint.
+      # The database settings of the original deployment's backend.
       - key: DB_HOST
-        sync: false
+        fromService:
+          type: web
+          name: sky-take-out-api
+          envVarKey: DB_HOST
       - key: DB_USERNAME
-        sync: false
+        fromService:
+          type: web
+          name: sky-take-out-api
+          envVarKey: DB_USERNAME
       - key: DB_PASSWORD
-        sync: false
+        fromService:
+          type: web
+          name: sky-take-out-api
+          envVarKey: DB_PASSWORD
       - key: DB_PORT
         value: "4000"
       - key: DB_SSL_MODE
         value: VERIFY_IDENTITY
+      # The original deployment's cache, so both backends read and clear the same cached menu and shop status.
       - key: REDIS_URL
         fromService:
           type: keyvalue
@@ -34,6 +44,7 @@ services:
           property: connectionString
       - key: REDIS_DATABASE
         value: "0"
+      # Secrets of its own: a customer signs in to each site separately, with the same account.
       - key: SKY_JWT_ADMIN_SECRET
         generateValue: true
       - key: SKY_JWT_USER_SECRET
@@ -53,13 +64,42 @@ services:
       # No actuator port: Render forwards only one port, and its health check uses the path above.
       - key: MANAGEMENT_PORT
         value: "-1"
+      - key: ASSISTANT_ENABLED
+        value: "true"
+      # Free web services cannot receive private network requests, so the backend and the agent call
+      # each other's public addresses. The shared token keeps everyone else out of /chat.
+      - key: ASSISTANT_URL
+        value: https://sky-take-out-agent-ai.onrender.com
+      - key: ASSISTANT_INTERNAL_TOKEN
+        generateValue: true
+      # A sleeping agent service first has to start. The customer app waits 90 seconds for an answer.
+      - key: ASSISTANT_READ_TIMEOUT_SECONDS
+        value: "85"
+      - key: ASSISTANT_DAILY_LIMIT_PER_USER
+        value: "10"
+      - key: ASSISTANT_DAILY_LIMIT_TOTAL
+        value: "120"
 
-  - type: keyvalue
-    name: sky-take-out-cache
+  - type: web
+    name: sky-take-out-agent-ai
+    runtime: image
+    image:
+      url: ghcr.io/jacksonxue2004/sky-agent-service:latest
     plan: free
     region: oregon
-    # Reachable only from this workspace's services in the same region.
-    ipAllowList: []
-    # It caches the menu and the shop's open or closed status. A free instance loses its data when it
-    # restarts, and the backend then reads both from the database again.
-    maxmemoryPolicy: allkeys-lru
+    healthCheckPath: /healthz
+    envVars:
+      - key: BACKEND_URL
+        value: https://sky-take-out-agent-api.onrender.com
+      - key: INTERNAL_TOKEN
+        fromService:
+          type: web
+          name: sky-take-out-agent-api
+          envVarKey: ASSISTANT_INTERNAL_TOKEN
+      - key: LLM_PROVIDER
+        value: google
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      # A Gemini API key from Google AI Studio. Render asks for it when it creates the Blueprint.
+      - key: LLM_API_KEY
+        sync: false

@@ -17,21 +17,19 @@ permissions:
 jobs:
   publish:
     name: Publish ${{ matrix.image }}
-    # These image names belong to the original sky-take-out deployment; never publish them from a copy.
-    if: github.repository == 'JacksonXue2004/sky-take-out'
+    # The images Render runs for this repository's deployment (render.yaml). The original repository
+    # publishes sky-backend, sky-admin-web and sky-customer-web; never publish those names from here.
+    if: github.repository == 'JacksonXue2004/sky-take-out-agent'
     runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
-          - image: sky-backend
+          - image: sky-agent-backend
             context: .
             file: Dockerfile.backend
-          - image: sky-admin-web
-            context: ./sky-frontend-admin
-            file: ./sky-frontend-admin/Dockerfile
-          - image: sky-customer-web
-            context: ./sky-frontend-user
-            file: ./sky-frontend-user/Dockerfile
+          - image: sky-agent-service
+            context: ./agent-service
+            file: ./agent-service/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -58,4 +56,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
-

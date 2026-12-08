@@ -45,7 +45,7 @@ The graph in [app/agent.py](app/agent.py) is a loop: the model either answers or
 
 ### The whole stack with Docker
 
-In the repository's `.env`, set `ASSISTANT_ENABLED=true`, `ASSISTANT_INTERNAL_TOKEN` and the `LLM_*` values, then run `docker compose up -d --build`. Any OpenAI-compatible chat API with tool calling works; `.env.docker.example` shows DeepSeek and Gemini.
+In the repository's `.env`, set `ASSISTANT_ENABLED=true`, `ASSISTANT_INTERNAL_TOKEN` and the `ASSISTANT_LLM_*` values, then run `docker compose up -d --build`. Gemini works through its own API (`ASSISTANT_LLM_PROVIDER=google`), and any OpenAI-compatible chat API with tool calling through `ASSISTANT_LLM_PROVIDER=openai`; `.env.docker.example` shows Gemini and Groq.
 
 To try it without an API key, run this from the repository root. It swaps in a scripted fake LLM that puts 2 Kung Pao Chicken (Mild) in the cart for every message, which checks the whole chain from the browser to MySQL:
 

@@ -96,9 +96,12 @@ services:
     environment:
       BACKEND_URL: http://backend:8080
       INTERNAL_TOKEN: ${ASSISTANT_INTERNAL_TOKEN:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-}
+      # Read from ASSISTANT_LLM_* rather than LLM_*: Compose prefers the shell's variables over .env, so
+      # LLM_* variables that other tools set on the machine would replace these, the API key included.
+      LLM_PROVIDER: ${ASSISTANT_LLM_PROVIDER:-openai}
+      LLM_BASE_URL: ${ASSISTANT_LLM_BASE_URL:-}
+      LLM_API_KEY: ${ASSISTANT_LLM_API_KEY:-}
+      LLM_MODEL: ${ASSISTANT_LLM_MODEL:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
       interval: 15s

@@ -13,6 +13,8 @@ class Settings:
     llm_timeout_seconds: float
     max_steps: int
     history_messages: int
+    # "google" for Gemini through its own API, "openai" for any OpenAI-compatible API.
+    llm_provider: str = "openai"
 
     @property
     def llm_configured(self) -> bool:
@@ -29,4 +31,5 @@ def load_settings() -> Settings:
         llm_timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "30")),
         max_steps=int(os.getenv("MAX_STEPS", "12")),
         history_messages=int(os.getenv("HISTORY_MESSAGES", "20")),
+        llm_provider=os.getenv("LLM_PROVIDER", "openai").strip().lower(),
     )

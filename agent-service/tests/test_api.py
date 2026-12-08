@@ -1,9 +1,11 @@
 import dataclasses
 
 import httpx
+import httpx2
 import openai
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
+from langchain_google_genai.chat_models import GoogleRateLimitError
 
 from app.config import Settings
 from app.main import TOO_MANY_STEPS, create_app
@@ -74,4 +76,15 @@ def test_stops_at_the_step_limit_with_a_polite_reply():
 def test_an_unreachable_language_model_answers_503():
     error = openai.APIConnectionError(request=httpx.Request("POST", "https://llm.example/v1/chat/completions"))
     with client(ScriptedModel(error)) as c:
+        assert c.post("/chat", json=BODY, headers=HEADERS).status_code == 503
+
+
+def test_a_used_up_free_tier_answers_503():
+    used_up = GoogleRateLimitError("Error calling model 'gemini-3.5-flash-lite' (429 RESOURCE_EXHAUSTED)")
+    with client(ScriptedModel(used_up)) as c:
+        assert c.post("/chat", json=BODY, headers=HEADERS).status_code == 503
+
+
+def test_a_gemini_call_that_times_out_answers_503():
+    with client(ScriptedModel(httpx2.ConnectTimeout("timed out"))) as c:
         assert c.post("/chat", json=BODY, headers=HEADERS).status_code == 503

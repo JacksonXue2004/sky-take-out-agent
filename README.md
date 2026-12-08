@@ -12,7 +12,7 @@ flowchart LR
     backend --> redis[("Redis 7")]
     backend -->|"POST /chat"| agent["agent-service<br/>FastAPI + LangGraph"]
     agent -->|"customer APIs as tools"| backend
-    agent --> llm["LLM API<br/>OpenAI-compatible"]
+    agent --> llm["LLM API<br/>Gemini or OpenAI-compatible"]
 ```
 
 | Part | Directory | Role |
@@ -39,14 +39,16 @@ Requirements: Git, and Docker with Compose.
 
    Replace every `replace-with-...` value in `.env`.
 
-2. To turn on the assistant, also set these values in `.env`. Any OpenAI-compatible chat API that supports tool calling works.
+2. To turn on the assistant, also set these values in `.env`. A free Gemini API key from Google AI Studio is enough.
 
    ```dotenv
    ASSISTANT_ENABLED=true
-   LLM_BASE_URL=...
-   LLM_API_KEY=...
-   LLM_MODEL=...
+   ASSISTANT_LLM_PROVIDER=google
+   ASSISTANT_LLM_API_KEY=...
+   ASSISTANT_LLM_MODEL=gemini-3.5-flash-lite
    ```
+
+   For any OpenAI-compatible chat API that supports tool calling, set `ASSISTANT_LLM_PROVIDER=openai` and `ASSISTANT_LLM_BASE_URL` instead. `.env.docker.example` shows Groq.
 
    Without them the app still works, and the chat panel replies that the assistant is unavailable.
 

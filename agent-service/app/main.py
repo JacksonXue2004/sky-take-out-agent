@@ -10,11 +10,9 @@ import logging
 from contextlib import asynccontextmanager
 
 import httpx
-import openai
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field
@@ -22,6 +20,7 @@ from pydantic import BaseModel, Field
 from app.agent import build_graph
 from app.backend import Backend
 from app.config import Settings, load_settings
+from app.llm import LLM_ERRORS, build_model
 from app.tools import CART_TOOLS, TOOLS
 
 log = logging.getLogger(__name__)
@@ -62,10 +61,7 @@ def create_app(settings: Settings | None = None, model=None, backend_transport=N
     """Tests pass a scripted model and a fake backend transport; production builds them from settings."""
     settings = settings or load_settings()
     if model is None and settings.llm_configured:
-        # Any OpenAI-compatible API works: DeepSeek, Gemini's OpenAI endpoint, OpenRouter, Groq, ...
-        model = ChatOpenAI(model=settings.llm_model, api_key=settings.llm_api_key,
-                           base_url=settings.llm_base_url or None, timeout=settings.llm_timeout_seconds,
-                           max_retries=1, temperature=0)
+        model = build_model(settings)
     # Conversations live in memory: a restart forgets them, which is acceptable for a demo.
     graph = build_graph(model, TOOLS, InMemorySaver(), settings.history_messages) if model else None
 
@@ -101,8 +97,7 @@ def create_app(settings: Settings | None = None, model=None, backend_transport=N
         except GraphRecursionError:
             messages = (await graph.aget_state(config)).values.get("messages", [])
             return ChatReply(reply=TOO_MANY_STEPS, cart_changed=changed_cart(messages))
-        except openai.APIError as e:
-            # Timeouts, rate limits (a used-up free tier answers 429), bad keys, provider outages.
+        except LLM_ERRORS as e:
             log.warning("LLM call failed: %s", type(e).__name__)
             raise HTTPException(status_code=503, detail="the language model is unavailable") from e
         return ChatReply(reply=final_text(state["messages"]), cart_changed=changed_cart(state["messages"]))
@@ -110,6 +105,8 @@ def create_app(settings: Settings | None = None, model=None, backend_transport=N
     return app
 
 
-load_dotenv()
+# The .env file wins over variables already set in the shell, such as an LLM_API_KEY that another tool
+# left there. Images contain no .env (see .dockerignore), so containers keep what Compose gives them.
+load_dotenv(override=True)
 logging.basicConfig(level=logging.INFO)
 app = create_app()

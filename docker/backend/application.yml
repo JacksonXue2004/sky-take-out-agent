@@ -88,5 +88,5 @@ sky:
     # The same value as the agent service's INTERNAL_TOKEN.
     internal-token: ${ASSISTANT_INTERNAL_TOKEN:}
     read-timeout-seconds: ${ASSISTANT_READ_TIMEOUT_SECONDS:60}
-    daily-limit-per-user: ${ASSISTANT_DAILY_LIMIT_PER_USER:30}
-    daily-limit-total: ${ASSISTANT_DAILY_LIMIT_TOTAL:300}
+    daily-limit-per-user: ${ASSISTANT_DAILY_LIMIT_PER_USER:10}
+    daily-limit-total: ${ASSISTANT_DAILY_LIMIT_TOTAL:120}

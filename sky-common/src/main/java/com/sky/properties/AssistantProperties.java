@@ -26,9 +26,12 @@ public class AssistantProperties {
     /** One answer can take several LLM calls, so this is much longer than for other HTTP calls. */
     private int readTimeoutSeconds = 60;
 
-    /** Messages one customer may send per day (UTC). Every message costs LLM tokens. */
-    private int dailyLimitPerUser = 30;
+    /** Messages one customer may send per day (UTC), so that no customer uses up everyone's share. */
+    private int dailyLimitPerUser = 10;
 
-    /** Messages all customers together may send per day, a cap on the whole LLM bill. */
-    private int dailyLimitTotal = 300;
+    /**
+     * Messages all customers together may send per day. One message takes several LLM calls, so this keeps
+     * them inside a free tier's daily request quota, or caps the bill on a paid plan.
+     */
+    private int dailyLimitTotal = 120;
 }

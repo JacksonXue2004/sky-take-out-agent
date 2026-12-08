@@ -105,7 +105,7 @@ export default function AssistantChat() {
           <header className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <div>
               <h2 className="font-semibold text-gray-900">Ordering assistant</h2>
-              <p className="text-xs text-gray-500">It can fill your cart. You always check out yourself.</p>
+              <p className="text-xs text-gray-500">It can fill your cart. You always check out yourself. Please don't share personal details.</p>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <button type="button" onClick={startOver} className="whitespace-nowrap text-gray-500 hover:text-orange-500">New chat</button>

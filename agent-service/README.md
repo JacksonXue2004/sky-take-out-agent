@@ -74,9 +74,15 @@ pytest
 
 The tests use a scripted model and a fake backend, so they need no network and no API key. They cover the tools' requests, argument validation, sequential tool calls, error results, conversation memory, the step limit and the internal-token check. CI runs them on every push.
 
+To check the answers of a real model, start the whole stack with an LLM key, then run this from the repository root. It sends 22 scripted conversations through the customer site, each as a new customer, and checks the cart, the orders and the last reply:
+
+```bash
+python agent-service/eval/assistant_eval.py http://localhost:3000
+```
+
 ## Limits
 
 - Conversations are kept in memory (`InMemorySaver`). A restart forgets them, and the service runs as a single instance.
 - Two browser tabs changing the same cart line at the same moment can still race. The backend folds the duplicate rows together on the next change.
 - Replies are not streamed. The reply appears once the whole answer is ready.
-- The assistant's answer quality (how often it picks the right dishes and tools with a real model) has not been measured yet. Measuring it needs an evaluation set and an API key.
+- The evaluation's 22 cases use the demo menu, and they check carts, orders and key words in the replies, not the full wording.

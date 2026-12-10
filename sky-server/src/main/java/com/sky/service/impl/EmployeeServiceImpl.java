@@ -9,9 +9,11 @@ import com.sky.context.BaseContext;
 import com.sky.dto.EmployeeDTO;
 import com.sky.dto.EmployeeLoginDTO;
 import com.sky.dto.EmployeePageQueryDTO;
+import com.sky.dto.PasswordEditDTO;
 import com.sky.entity.Employee;
 import com.sky.exception.AccountLockedException;
 import com.sky.exception.AccountNotFoundException;
+import com.sky.exception.PasswordEditFailedException;
 import com.sky.exception.PasswordErrorException;
 import com.sky.mapper.EmployeeMapper;
 import com.sky.result.PageResult;
@@ -23,9 +25,13 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.regex.Pattern;
 
 @Service
 public class EmployeeServiceImpl implements EmployeeService {
+
+    /** 6 to 20 letters or digits, the rule the merchant portal's password form shows. */
+    private static final Pattern NEW_PASSWORD = Pattern.compile("[0-9A-Za-z]{6,20}");
 
     @Autowired
     private EmployeeMapper employeeMapper;
@@ -127,5 +133,29 @@ public class EmployeeServiceImpl implements EmployeeService {
         //employee.setUpdateUser(BaseContext.getCurrentId());
 
         employeeMapper.update(employee);
+    }
+
+    public void editPassword(PasswordEditDTO passwordEditDTO) {
+        // Always the signed-in employee: an empId in the request body is ignored.
+        Long empId = BaseContext.getCurrentId();
+        Employee employee = employeeMapper.getById(empId);
+        if (employee == null) {
+            throw new AccountNotFoundException(MessageConstant.ACCOUNT_NOT_FOUND);
+        }
+
+        if (!PasswordHasher.matches(passwordEditDTO.getOldPassword(), employee.getPassword())) {
+            throw new PasswordErrorException(MessageConstant.PASSWORD_ERROR);
+        }
+
+        String newPassword = passwordEditDTO.getNewPassword();
+        if (newPassword == null || !NEW_PASSWORD.matcher(newPassword).matches()) {
+            throw new PasswordEditFailedException(MessageConstant.NEW_PASSWORD_INVALID);
+        }
+
+        // update() is auto-filled, so update_time and update_user record the change.
+        employeeMapper.update(Employee.builder()
+                .id(empId)
+                .password(PasswordHasher.hash(newPassword))
+                .build());
     }
 }

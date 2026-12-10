@@ -17,6 +17,7 @@ public class MessageConstant {
     public static final String UPLOAD_FAILED = "File upload failed";
     public static final String SETMEAL_ENABLE_FAILED = "This combo contains unavailable items and cannot be enabled";
     public static final String PASSWORD_EDIT_FAILED = "Password update failed";
+    public static final String NEW_PASSWORD_INVALID = "The new password must be 6 to 20 letters or digits";
     public static final String DISH_ON_SALE = "An item that is currently on sale cannot be deleted";
     public static final String SETMEAL_ON_SALE = "A combo that is currently on sale cannot be deleted";
     public static final String DISH_BE_RELATED_BY_SETMEAL = "This item is used by a combo and cannot be deleted";

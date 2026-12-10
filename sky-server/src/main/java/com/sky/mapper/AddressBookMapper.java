@@ -16,15 +16,22 @@ public interface AddressBookMapper {
             "                #{districtCode}, #{districtName}, #{detail}, #{label}, #{isDefault})")
     void insert(AddressBook addressBook);
 
+    /** Any address by id. Order submission uses it and checks the owner itself. */
     @Select("select * from address_book where id = #{id}")
     AddressBook getById(Long id);
 
+    /** The address if it belongs to the given customer, otherwise null. */
+    @Select("select * from address_book where id = #{id} and user_id = #{userId}")
+    AddressBook getByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
+
+    /** Changes the address with this id only if it belongs to addressBook.userId. */
     void update(AddressBook addressBook);
 
     @Update("update address_book set is_default = #{isDefault} where user_id = #{userId}")
     void updateIsDefaultByUserId(AddressBook addressBook);
 
-    @Delete("delete from address_book where id = #{id}")
-    void deleteById(Long id);
+    /** Deletes the address only if it belongs to the given customer, and returns the number of rows deleted. */
+    @Delete("delete from address_book where id = #{id} and user_id = #{userId}")
+    int deleteByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
 
 }

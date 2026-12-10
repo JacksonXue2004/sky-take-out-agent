@@ -12,6 +12,7 @@ public class MessageConstant {
     public static final String CATEGORY_BE_RELATED_BY_DISH = "This category is used by a menu item and cannot be deleted";
     public static final String SHOPPING_CART_IS_NULL = "The shopping cart is empty";
     public static final String ADDRESS_BOOK_IS_NULL = "Select a delivery address before placing an order";
+    public static final String ADDRESS_BOOK_NOT_FOUND = "Address not found";
     public static final String LOGIN_FAILED = "Login failed";
     public static final String UPLOAD_FAILED = "File upload failed";
     public static final String SETMEAL_ENABLE_FAILED = "This combo contains unavailable items and cannot be enabled";

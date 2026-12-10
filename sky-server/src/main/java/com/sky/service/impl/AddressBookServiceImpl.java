@@ -1,7 +1,9 @@
 package com.sky.service.impl;
 
+import com.sky.constant.MessageConstant;
 import com.sky.context.BaseContext;
 import com.sky.entity.AddressBook;
+import com.sky.exception.AddressBookBusinessException;
 import com.sky.mapper.AddressBookMapper;
 import com.sky.service.AddressBookService;
 import lombok.extern.slf4j.Slf4j;
@@ -27,28 +29,41 @@ public class AddressBookServiceImpl implements AddressBookService {
     }
 
     public AddressBook getById(Long id) {
-        AddressBook addressBook = addressBookMapper.getById(id);
-        return addressBook;
+        return ownAddress(id);
     }
 
     public void update(AddressBook addressBook) {
+        ownAddress(addressBook.getId());
+        // The UPDATE also matches on the owner, whatever user id the request body carries.
+        addressBook.setUserId(BaseContext.getCurrentId());
         addressBookMapper.update(addressBook);
     }
 
     @Transactional
     public void setDefault(AddressBook addressBook) {
+        AddressBook address = ownAddress(addressBook.getId());
+        Long userId = address.getUserId();
 
-        addressBook.setIsDefault(0);
-        addressBook.setUserId(BaseContext.getCurrentId());
-        addressBookMapper.updateIsDefaultByUserId(addressBook);
-
-
-        addressBook.setIsDefault(1);
-        addressBookMapper.update(addressBook);
+        addressBookMapper.updateIsDefaultByUserId(AddressBook.builder().userId(userId).isDefault(0).build());
+        addressBookMapper.update(AddressBook.builder().id(address.getId()).userId(userId).isDefault(1).build());
     }
 
     public void deleteById(Long id) {
-        addressBookMapper.deleteById(id);
+        if (addressBookMapper.deleteByIdAndUserId(id, BaseContext.getCurrentId()) == 0) {
+            throw new AddressBookBusinessException(MessageConstant.ADDRESS_BOOK_NOT_FOUND);
+        }
+    }
+
+    /**
+     * One of the signed-in customer's addresses. Another customer's address is reported as not found,
+     * the same as a missing one, so ids cannot be probed.
+     */
+    private AddressBook ownAddress(Long id) {
+        AddressBook address = addressBookMapper.getByIdAndUserId(id, BaseContext.getCurrentId());
+        if (address == null) {
+            throw new AddressBookBusinessException(MessageConstant.ADDRESS_BOOK_NOT_FOUND);
+        }
+        return address;
     }
 
 }

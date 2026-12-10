@@ -15,7 +15,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +30,10 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class ReportServiceImpl implements ReportService {
+
+    /** The Excel template for the operations report, packaged from src/main/resources. */
+    static final String REPORT_TEMPLATE = "template/operations-report-template.xlsx";
+    private static final String XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     @Autowired
     private OrderMapper orderMapper;
@@ -208,54 +211,51 @@ public class ReportServiceImpl implements ReportService {
         BusinessDataVO businessDataVO = workspaceService.getBusinessData(LocalDateTime.of(dateBegin, LocalTime.MIN), LocalDateTime.of(dateEnd, LocalTime.MAX));
 
 
-        InputStream in = this.getClass().getClassLoader().getResourceAsStream("Operation");
-
-        try {
-
-            XSSFWorkbook excel = new XSSFWorkbook(in);
-
-
-            XSSFSheet sheet = excel.getSheet("Sheet1");
-
-
-            sheet.getRow(1).getCell(1).setCellValue("Period: " + dateBegin + " to " + dateEnd);
-
-
-            XSSFRow row = sheet.getRow(3);
-            row.getCell(2).setCellValue(businessDataVO.getTurnover());
-            row.getCell(4).setCellValue(businessDataVO.getOrderCompletionRate());
-            row.getCell(6).setCellValue(businessDataVO.getNewUsers());
-
-
-            row = sheet.getRow(4);
-            row.getCell(2).setCellValue(businessDataVO.getValidOrderCount());
-            row.getCell(4).setCellValue(businessDataVO.getUnitPrice());
-
-
-            for (int i = 0; i < 30; i++) {
-                LocalDate date = dateBegin.plusDays(i);
-
-                BusinessDataVO businessData = workspaceService.getBusinessData(LocalDateTime.of(date, LocalTime.MIN), LocalDateTime.of(date, LocalTime.MAX));
-
-
-                row = sheet.getRow(7 + i);
-                row.getCell(1).setCellValue(date.toString());
-                row.getCell(2).setCellValue(businessData.getTurnover());
-                row.getCell(3).setCellValue(businessData.getValidOrderCount());
-                row.getCell(4).setCellValue(businessData.getOrderCompletionRate());
-                row.getCell(5).setCellValue(businessData.getUnitPrice());
-                row.getCell(6).setCellValue(businessData.getNewUsers());
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream(REPORT_TEMPLATE)) {
+            if (in == null) {
+                throw new IllegalStateException("The report template " + REPORT_TEMPLATE + " is not on the classpath");
             }
+            try (XSSFWorkbook excel = new XSSFWorkbook(in)) {
+
+                XSSFSheet sheet = excel.getSheet("Sheet1");
 
 
-            ServletOutputStream out = response.getOutputStream();
-            excel.write(out);
+                sheet.getRow(1).getCell(1).setCellValue("Period: " + dateBegin + " to " + dateEnd);
 
 
-            out.close();
-            excel.close();
+                XSSFRow row = sheet.getRow(3);
+                row.getCell(2).setCellValue(businessDataVO.getTurnover());
+                row.getCell(4).setCellValue(businessDataVO.getOrderCompletionRate());
+                row.getCell(6).setCellValue(businessDataVO.getNewUsers());
+
+
+                row = sheet.getRow(4);
+                row.getCell(2).setCellValue(businessDataVO.getValidOrderCount());
+                row.getCell(4).setCellValue(businessDataVO.getUnitPrice());
+
+
+                for (int i = 0; i < 30; i++) {
+                    LocalDate date = dateBegin.plusDays(i);
+
+                    BusinessDataVO businessData = workspaceService.getBusinessData(LocalDateTime.of(date, LocalTime.MIN), LocalDateTime.of(date, LocalTime.MAX));
+
+
+                    row = sheet.getRow(7 + i);
+                    row.getCell(1).setCellValue(date.toString());
+                    row.getCell(2).setCellValue(businessData.getTurnover());
+                    row.getCell(3).setCellValue(businessData.getValidOrderCount());
+                    row.getCell(4).setCellValue(businessData.getOrderCompletionRate());
+                    row.getCell(5).setCellValue(businessData.getUnitPrice());
+                    row.getCell(6).setCellValue(businessData.getNewUsers());
+                }
+
+
+                response.setContentType(XLSX_CONTENT_TYPE);
+                response.setHeader("Content-Disposition", "attachment; filename=Operations-Report.xlsx");
+                excel.write(response.getOutputStream());
+            }
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("Could not write the operations report", e);
         }
 
     }

@@ -1,5 +1,7 @@
 package com.sky.service.impl;
 
+import com.sky.constant.MessageConstant;
+import com.sky.exception.ReportBusinessException;
 import com.sky.service.ReportService;
 import com.sky.dto.GoodsSalesDTO;
 import com.sky.entity.Orders;
@@ -21,6 +23,7 @@ import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +37,8 @@ public class ReportServiceImpl implements ReportService {
     /** The Excel template for the operations report, packaged from src/main/resources. */
     static final String REPORT_TEMPLATE = "template/operations-report-template.xlsx";
     private static final String XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    /** The longest range a statistics request may cover; every day in it costs one or two database queries. */
+    static final int MAX_REPORT_DAYS = 366;
 
     @Autowired
     private OrderMapper orderMapper;
@@ -44,15 +49,7 @@ public class ReportServiceImpl implements ReportService {
 
     public TurnoverReportVO getTurnoverStatistics(LocalDate begin, LocalDate end) {
 
-        List<LocalDate> dateList = new ArrayList<>();
-
-        dateList.add(begin);
-
-        while (!begin.equals(end)) {
-
-            begin = begin.plusDays(1);
-            dateList.add(begin);
-        }
+        List<LocalDate> dateList = datesBetween(begin, end);
 
 
         List<Double> turnoverList = new ArrayList<>();
@@ -81,14 +78,7 @@ public class ReportServiceImpl implements ReportService {
 
     public UserReportVO getUserStatistics(LocalDate begin, LocalDate end) {
 
-        List<LocalDate> dateList = new ArrayList<>();
-
-        dateList.add(begin);
-
-        while (!begin.equals(end)) {
-            begin = begin.plusDays(1);
-            dateList.add(begin);
-        }
+        List<LocalDate> dateList = datesBetween(begin, end);
 
 
         List<Integer> newUserList = new ArrayList<>();
@@ -124,14 +114,7 @@ public class ReportServiceImpl implements ReportService {
 
     public OrderReportVO getOrderStatistics(LocalDate begin, LocalDate end) {
 
-        List<LocalDate> dateList = new ArrayList<>();
-
-        dateList.add(begin);
-
-        while (!begin.equals(end)) {
-            begin = begin.plusDays(1);
-            dateList.add(begin);
-        }
+        List<LocalDate> dateList = datesBetween(begin, end);
 
 
         List<Integer> orderCountList = new ArrayList<>();
@@ -174,6 +157,33 @@ public class ReportServiceImpl implements ReportService {
                 .build();
     }
 
+    /**
+     * Checks a requested range before any work is done: both dates present, the start not after the
+     * end (the old day-by-day loop never ended then, and grew its list until the server ran out of
+     * memory), and at most MAX_REPORT_DAYS days.
+     */
+    private static void checkRange(LocalDate begin, LocalDate end) {
+        if (begin == null || end == null) {
+            throw new ReportBusinessException(MessageConstant.REPORT_DATES_REQUIRED);
+        }
+        if (begin.isAfter(end)) {
+            throw new ReportBusinessException(MessageConstant.REPORT_DATES_REVERSED);
+        }
+        if (ChronoUnit.DAYS.between(begin, end) >= MAX_REPORT_DAYS) {
+            throw new ReportBusinessException(MessageConstant.REPORT_RANGE_TOO_LONG);
+        }
+    }
+
+    /** Every day from begin to end, both included, once the range has passed checkRange. */
+    static List<LocalDate> datesBetween(LocalDate begin, LocalDate end) {
+        checkRange(begin, end);
+        List<LocalDate> dates = new ArrayList<>();
+        for (LocalDate day = begin; !day.isAfter(end); day = day.plusDays(1)) {
+            dates.add(day);
+        }
+        return dates;
+    }
+
     private Integer getOrderCount(LocalDateTime begin, LocalDateTime end, Integer status){
         Map map = new HashMap();
         map.put("begin",begin);
@@ -184,6 +194,7 @@ public class ReportServiceImpl implements ReportService {
     }
 
     public SalesTop10ReportVO getSalesTop10(LocalDate begin, LocalDate end) {
+        checkRange(begin, end);
         LocalDateTime beginTime = LocalDateTime.of(begin, LocalTime.MIN);
         LocalDateTime endTime = LocalDateTime.of(end, LocalTime.MAX);
 

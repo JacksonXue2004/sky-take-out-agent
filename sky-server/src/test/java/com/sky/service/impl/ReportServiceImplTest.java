@@ -1,30 +1,38 @@
 package com.sky.service.impl;
 
+import com.sky.constant.MessageConstant;
+import com.sky.exception.ReportBusinessException;
 import com.sky.mapper.OrderMapper;
 import com.sky.mapper.UserMapper;
 import com.sky.service.WorkspaceService;
 import com.sky.vo.BusinessDataVO;
+import com.sky.vo.TurnoverReportVO;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.function.Executable;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.ByteArrayInputStream;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** The operations report export fills the Excel template packaged with the application. */
+/** The statistics refuse bad date ranges, and the operations report export fills the packaged Excel template. */
 @ExtendWith(MockitoExtension.class)
 class ReportServiceImplTest {
 
@@ -37,6 +45,49 @@ class ReportServiceImplTest {
 
     @InjectMocks
     private ReportServiceImpl reportService;
+
+    @Test
+    void aStartDateAfterTheEndDateIsRefusedBeforeAnyQuery() {
+        LocalDate begin = LocalDate.of(2026, 12, 10);
+        LocalDate end = LocalDate.of(2026, 12, 1);
+        // These calls used to loop forever; the timeout turns a regression into a failure instead of a hung build.
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            assertRefused(MessageConstant.REPORT_DATES_REVERSED, () -> reportService.getTurnoverStatistics(begin, end));
+            assertRefused(MessageConstant.REPORT_DATES_REVERSED, () -> reportService.getUserStatistics(begin, end));
+            assertRefused(MessageConstant.REPORT_DATES_REVERSED, () -> reportService.getOrderStatistics(begin, end));
+            assertRefused(MessageConstant.REPORT_DATES_REVERSED, () -> reportService.getSalesTop10(begin, end));
+        });
+        verifyNoInteractions(orderMapper, userMapper);
+    }
+
+    @Test
+    void aRangeMayCoverAtMost366Days() {
+        LocalDate begin = LocalDate.of(2025, 1, 1);
+        assertEquals(366, ReportServiceImpl.datesBetween(begin, begin.plusDays(365)).size());
+        assertRefused(MessageConstant.REPORT_RANGE_TOO_LONG, () -> reportService.getTurnoverStatistics(begin, begin.plusDays(366)));
+        assertRefused(MessageConstant.REPORT_RANGE_TOO_LONG, () -> reportService.getUserStatistics(LocalDate.of(1900, 1, 1), begin));
+        verifyNoInteractions(orderMapper, userMapper);
+    }
+
+    @Test
+    void missingDatesAreRefused() {
+        assertRefused(MessageConstant.REPORT_DATES_REQUIRED, () -> reportService.getOrderStatistics(null, LocalDate.of(2026, 12, 1)));
+        assertRefused(MessageConstant.REPORT_DATES_REQUIRED, () -> reportService.getSalesTop10(LocalDate.of(2026, 12, 1), null));
+        verifyNoInteractions(orderMapper, userMapper);
+    }
+
+    @Test
+    void aValidRangeHasOneEntryPerDayIncludingBothEnds() {
+        LocalDate begin = LocalDate.of(2026, 12, 1);
+        TurnoverReportVO week = reportService.getTurnoverStatistics(begin, LocalDate.of(2026, 12, 7));
+        assertEquals("2026-12-01,2026-12-02,2026-12-03,2026-12-04,2026-12-05,2026-12-06,2026-12-07", week.getDateList());
+        verify(orderMapper, times(7)).sumByMap(any());
+        assertEquals("2026-12-01", reportService.getTurnoverStatistics(begin, begin).getDateList(), "a single day is a valid range");
+    }
+
+    private static void assertRefused(String message, Executable call) {
+        assertEquals(message, assertThrows(ReportBusinessException.class, call).getMessage());
+    }
 
     @Test
     void theExportFillsTheTemplateWithTheLast30Days() throws Exception {

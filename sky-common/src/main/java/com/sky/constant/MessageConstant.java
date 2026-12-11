@@ -13,6 +13,9 @@ public class MessageConstant {
     public static final String SHOPPING_CART_IS_NULL = "The shopping cart is empty";
     public static final String ADDRESS_BOOK_IS_NULL = "Select a delivery address before placing an order";
     public static final String ADDRESS_BOOK_NOT_FOUND = "Address not found";
+    public static final String REPORT_DATES_REQUIRED = "Choose a start date and an end date";
+    public static final String REPORT_DATES_REVERSED = "The start date must not be after the end date";
+    public static final String REPORT_RANGE_TOO_LONG = "Choose a range of at most 366 days";
     public static final String LOGIN_FAILED = "Login failed";
     public static final String UPLOAD_FAILED = "File upload failed";
     public static final String SETMEAL_ENABLE_FAILED = "This combo contains unavailable items and cannot be enabled";

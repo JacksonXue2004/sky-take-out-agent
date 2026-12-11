@@ -1,8 +1,13 @@
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 
+// The API runs on a free Render instance that sleeps after 15 idle minutes and takes about a minute and a
+// half to wake (79-89 s measured on 2026-12-10). Wait long enough for that, but stay under the 120 s at
+// which Vercel's rewrite gives up.
 export const API_CONFIG = {
-  timeout: 10000,
+  timeout: 110000,
+  wakeNoticeAfterMs: 4000,
+  sleepsAfterIdleMs: 15 * 60 * 1000,
 };
 
 
